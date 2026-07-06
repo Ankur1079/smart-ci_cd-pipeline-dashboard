@@ -1,0 +1,17 @@
+apiVersion: 1
+
+datasources:
+  - name: PostgreSQL
+    type: postgres
+    access: proxy
+    url: db:5432
+    user: postgres
+    database: cicd_dashboard
+    secureJsonData:
+      password: postgres
+    jsonData:
+      sslmode: 'disable' # Disable SSL for local sandbox testing
+      maxOpenConns: 100
+      maxIdleConns: 100
+      connMaxLifetime: 14400
+      postgresVersion: 1500 # PostgreSQL version 15

@@ -1,0 +1,78 @@
+pipeline {
+    agent any
+
+    environment {
+        // Retrieve credential keys securely from Jenkins credentials store
+        SLACK_WEBHOOK = credentials('slack-webhook-endpoint')
+        DOCKER_CREDS  = credentials('dockerhub-credentials-id')
+        APP_NAME      = 'payment-gateway'
+    }
+
+    stages {
+        stage('Clone Repository') {
+            steps {
+                cleanWs()
+                checkout scm
+                echo "Workspace cloned successfully from github source."
+            }
+        }
+
+        stage('Set up Environment & Install') {
+            steps {
+                sh '''
+                    python3 -m venv venv
+                    . venv/bin/activate
+                    pip install --upgrade pip
+                    pip install -r backend/requirements.txt
+                '''
+            }
+        }
+
+        stage('Static Analysis & Format checks') {
+            steps {
+                sh '''
+                    . venv/bin/activate
+                    pip install flake8
+                    flake8 backend/ --max-line-length=120
+                '''
+            }
+        }
+
+        stage('Execute Unit & Integration Tests') {
+            steps {
+                sh '''
+                    . venv/bin/activate
+                    pip install pytest pytest-cov
+                    pytest --cov=backend
+                '''
+            }
+        }
+
+        stage('Docker Compilation & Registry Push') {
+            when {
+                branch 'main'
+            }
+            steps {
+                sh '''
+                    docker build -t ankuryadav1079/${APP_NAME}:${BUILD_NUMBER} ./backend
+                    echo "${DOCKER_CREDS_PSW}" | docker login -u "${DOCKER_CREDS_USR}" --password-stdin
+                    docker push ankuryadav1079/${APP_NAME}:${BUILD_NUMBER}
+                '''
+            }
+        }
+    }
+
+    post {
+        failure {
+            echo 'Pipeline has encountered critical build failures. Dispatching webhook alerts.'
+            sh '''
+                curl -X POST -H 'Content-type: application/json' \
+                --data '{"text":"🚨 *Jenkins Build Failed!* \\n *Project:* '"${APP_NAME}"' \\n *Build Number:* #'${BUILD_NUMBER}' \\n *Log URL:* '${BUILD_URL}'"}' \
+                "${SLACK_WEBHOOK}"
+            '''
+        }
+        success {
+            echo 'Pipeline completed successfully.'
+        }
+    }
+}

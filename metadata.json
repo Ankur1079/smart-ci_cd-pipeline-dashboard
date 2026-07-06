@@ -1,0 +1,6 @@
+{
+  "name": "Smart CI/CD Pipeline Dashboard",
+  "description": "An elegant dashboard to monitor multiple GitHub repositories, trace pipeline builds, simulated webhooks, and performance analytics with a step-by-step developer tutorial.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
